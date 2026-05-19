@@ -1,0 +1,123 @@
+## Contesto progetto — UniBooks
+
+Sto sviluppando un'app chiamata UniBooks insieme a un co-founder di nome Claudio Consoli. È un marketplace mobile per comprare e vendere libri universitari usati tra studenti italiani, simile a Vinted ma focalizzata sulla community universitaria locale.
+
+---
+
+## Stack tecnologico
+- React Native + Expo — app mobile iOS e Android da un unico codice
+- Supabase — database, autenticazione, storage foto, chat realtime
+- Stripe — pagamenti (da integrare)
+- VS Code — editor di codice
+- Expo Go — test su iPhone durante sviluppo
+- Ngrok — tunnel per connettere iPhone al Mac/PC
+- GitHub — repository condiviso con Claudio (privato)
+
+---
+
+## Come lavoriamo
+- Io lavoro su Mac M3 Air con iPhone per testare
+- Claudio lavora su Windows con iPhone per testare
+- Il codice è condiviso su GitHub — repository privato github.com/FabPav06/Unibooks
+- Per avviare l'app: cd UniBooks → npx expo start --tunnel
+- Preferisco ricevere file completi da sostituire piuttosto che snippet parziali
+- Procediamo passo dopo passo con conferma ad ogni step
+
+---
+
+## Struttura del progetto
+
+La cartella principale si chiama UniBooks e contiene:
+- supabase.ts — configurazione client Supabase con URL e chiave API
+- app/_layout.tsx — navigazione principale con tab bar (Mercato, +, Chat, Profilo) e lista di tutte le schermate con href: null per nasconderle dalla barra
+- app/index.tsx — schermata Mercato con ricerca, filtri (Per te, La mia uni, Spedisce), lista libri reali da Supabase, pull-to-refresh
+- app/libro.tsx — scheda libro con foto multiple + swipe + fullscreen, info libro, venditore. Se sei il venditore mostra: visualizzazioni + Elimina + Modifica. Se sei acquirente mostra: Contatta + Acquista
+- app/pubblica.tsx — form pubblicazione annuncio con upload fino a 3 foto, titolo, autore, edizione, materia, condizione, prezzo, modalità consegna, note
+- app/chat.tsx — lista conversazioni reali da Supabase con tab Messaggi/Offerte, icone vendo/compro
+- app/chatsingola.tsx — chat in tempo reale con Supabase Realtime, FlatList messaggi, input testo, banner libro in cima
+- app/profilo.tsx — profilo reale utente loggato con foto, statistiche, libri in vendita, libri salvati, pull-to-refresh con useFocusEffect
+- app/modificaprofilo.tsx — modifica nome, nickname, università, facoltà, anno, foto profilo con upload su Supabase Storage
+- app/profiloesterno.tsx — profilo venditore visto dagli altri (dati ancora finti, da collegare al database)
+- app/registrazione.tsx — flusso registrazione step by step (email, password, nome/nickname, università, facoltà/anno, foto)
+- app/login.tsx — schermata login con email e password collegata a Supabase Auth
+- app/impostazioni.tsx — impostazioni app con logout funzionante, cambia email/password (placeholder), elimina account
+- app/acquisto.tsx — pagina acquisto con selezione consegna (ritiro uni o spedizione) e riepilogo pagamento
+- app/salvati.tsx — pagina salvati (esiste ma è nascosta dalla tab bar, i salvati si vedono nel profilo)
+- app/modificalibro.tsx — pagina modifica annuncio (creata in questa sessione)
+
+---
+
+## Database Supabase — Tabelle
+
+utenti: id, nome, nickname, email, universita, facolta, anno, foto_url
+libri: id, titolo, autore, edizione, isbn, materia, prezzo, condizione, note, universita, citta, ritiro_uni, spedizione, accetta_offerte, foto_url, foto_urls (array), venditore_id, venduto, visualizzazioni, created_at
+chat: id, libro_id, compratore_id, venditore_id, created_at
+messaggi: id, chat_id, mittente_id, testo, offerta, tipo, created_at
+offerte: id, libro_id, compratore_id, venditore_id, importo, stato, created_at
+salvati: id, utente_id, libro_id, created_at
+
+---
+
+## Cosa abbiamo completato
+
+Frontend:
+- Navigazione a 4 tab (Mercato, +, Chat, Profilo)
+- Tutte le schermate principali
+- Tutti i collegamenti tra schermate
+- Vista venditore vs acquirente nella scheda libro
+- Pagina modifica annuncio (modificalibro.tsx)
+
+Backend:
+- Registrazione e login reali con Supabase Auth
+- Logout funzionante
+- Pubblicazione libri con foto salvata nel database
+- Mercato carica libri reali con filtri e ricerca funzionanti
+- Chat in tempo reale con Supabase Realtime
+- Upload foto libri (fino a 3) e foto profilo su Supabase Storage
+- Profilo reale con dati dal database
+- Salvati collegati al database
+- Pull-to-refresh su mercato e profilo
+- Elimina annuncio funzionante
+- Modifica annuncio funzionante (tutti i campi + gestione foto)
+- Visualizzazioni per annuncio funzionanti (incremento via Supabase RPC, visibili solo al venditore)
+
+---
+
+## Cosa manca ancora
+
+Backend:
+- Profilo esterno reale (ora mostra dati finti)
+- Offerte reali nel database
+- Recensioni reali dopo una vendita
+- Ranking reale basato su recensioni
+- Seguire altri utenti
+
+Design:
+- Splash screen con logo
+- Icona app personalizzata
+
+Pagamenti e notifiche:
+- Stripe (richiede account)
+- Notifiche push (richiede Apple Developer 99€/anno)
+
+Pubblicazione:
+- App Store e Google Play
+
+---
+
+## Note importanti
+- Il file supabase.ts è su GitHub (repository privato) — contiene URL e chiave anon di Supabase
+- Per nascondere una schermata dalla tab bar si usa href: null nel _layout.tsx
+- Le foto vengono caricate con FormData su Supabase Storage — bucket libri e profili
+- Il realtime dei messaggi è abilitato con: alter publication supabase_realtime add table messaggi
+- Su Windows il primo avvio richiede: Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+- Le visualizzazioni vengono incrementate tramite Supabase RPC function incrementa_visualizzazioni(libro_id uuid) con SECURITY DEFINER per bypassare il RLS — chiamata solo se l'utente non è il venditore. Dopo l'incremento viene fatta una seconda query per aggiornare lo stato locale e mostrare il valore corretto
+- In libro.tsx è stato aggiunto setSonoIlVenditore(false) all'inizio di caricaLibro per evitare che lo state precedente persista tra navigazioni (bug: libri altrui mostravano i bottoni del venditore)
+
+---
+
+Quando incolli questo testo nella nuova chat, allega anche questi file da VS Code:
+- app/libro.tsx
+- app/_layout.tsx
+- app/index.tsx
+- supabase.ts
